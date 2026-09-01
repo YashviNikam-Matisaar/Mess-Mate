@@ -8,7 +8,8 @@ const usersRoute = require('./routes/users');
 const preferencesRoute = require('./routes/preferences');
 const messagesRoute = require('./routes/messages');
 const pushTokensRoute = require('./routes/pushTokens');
-
+const testMonthlyReportRoute = require('./routes/testMonthlyReport');
+const { startMonthlyReport } = require('./jobs/monthlyReport');
 const { startLunchReminder, startDinnerReminder } = require('./jobs/reminders');
 const { startLunchFinal, startDinnerFinal } = require('./jobs/postMessage');
 const { startCleanup } = require('./jobs/cleanup');
@@ -37,6 +38,7 @@ app.use('/api/users', usersRoute);
 app.use('/api/push-tokens', pushTokensRoute);
 app.use('/api/messages', messagesRoute);
 app.use('/api', preferencesRoute); // preferences.js defines full paths like /all-preferences, /status/:mealType
+app.use('/api/test-monthly-report', testMonthlyReportRoute);
 
 app.get('/', (req, res) => {
   res.json({ status: 'MessMate backend running' });
@@ -48,9 +50,10 @@ startDinnerReminder();
 startLunchFinal();
 startDinnerFinal();
 startCleanup();
+startMonthlyReport();
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`MessMate backend running on port ${PORT}`);
   console.log(`Swagger docs at http://localhost:${PORT}/api-docs`);
 });

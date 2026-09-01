@@ -3,6 +3,8 @@ const router = express.Router();
 const supabase = require('../db/supabaseClient');
 const { getMealStatus } = require('../utils/cutoff');
 
+const DEFAULT_QUANTITY = 1;
+
 /**
  * @openapi
  * /api/status/{mealType}:
@@ -62,15 +64,17 @@ router.get('/all-preferences', async (req, res) => {
 
   const prefMap = {};
   prefs.forEach((p) => {
-    if (!prefMap[p.user_id]) prefMap[p.user_id] = { lunch: 0, dinner: 0 };
+    if (!prefMap[p.user_id]) prefMap[p.user_id] = {};
     prefMap[p.user_id][p.meal_type] = p.quantity;
   });
 
+  // If no row exists yet for a user+meal today, default to 1 (not 0) —
+  // matches the DB column default, so the app "assumes in" by default.
   const preferences = users.map((u) => ({
     user_id: u.id,
     name: u.name,
-    lunch: prefMap[u.id]?.lunch ?? 0,
-    dinner: prefMap[u.id]?.dinner ?? 0,
+    lunch: prefMap[u.id]?.lunch ?? DEFAULT_QUANTITY,
+    dinner: prefMap[u.id]?.dinner ?? DEFAULT_QUANTITY,
   }));
 
   const totals = preferences.reduce(
@@ -95,8 +99,6 @@ router.get('/all-preferences', async (req, res) => {
 
 /**
  * GET /api/preferences/:mealType?date=YYYY-MM-DD
- * Same as above but scoped to a single meal — used if you ever
- * want a lighter payload for just lunch or just dinner.
  */
 router.get('/preferences/:mealType', async (req, res) => {
   const { mealType } = req.params;
