@@ -1,33 +1,23 @@
 const cron = require('node-cron');
-const { sendPushToAll } = require('../utils/pushNotifications');
-
+ 
 /**
- * LUNCH REMINDER — 9:00 PM every day.
- * This reminds people about LUNCH FOR TOMORROW (since lunch cutoff
- * is 10 PM tonight, for tomorrow's date).
+ * These cron jobs used to send push notifications from the backend.
+ * Notifications are now scheduled locally on-device (see MM-Frontend/utils/notifications.js),
+ * so these jobs no longer need to do anything push-related.
+ *
+ * Kept as empty schedulers in case you want to log reminder events server-side later,
+ * or safe to delete this file + its require in server.js entirely if not needed at all.
  */
 function startLunchReminder() {
-  cron.schedule('0 21 * * *', async () => {
-    console.log('[CRON] Lunch reminder firing (9:00 PM)');
-    await sendPushToAll(
-      'Lunch reminder 🍛',
-      "Please confirm tomorrow's lunch preference. Closes in 1 hour."
-    );
+  cron.schedule('0 21 * * *', () => {
+    console.log('[CRON] Lunch reminder time (9:00 PM) — handled by on-device notification.');
   });
 }
-
-/**
- * DINNER REMINDER — 4:30 PM every day.
- * Dinner is same-day, cutoff at 5:30 PM.
- */
+ 
 function startDinnerReminder() {
-  cron.schedule('30 16 * * *', async () => {
-    console.log('[CRON] Dinner reminder firing (4:30 PM)');
-    await sendPushToAll(
-      'Dinner reminder 🌙',
-      "Please confirm today's dinner preference. Closes in 1 hour."
-    );
+  cron.schedule('30 16 * * *', () => {
+    console.log('[CRON] Dinner reminder time (4:30 PM) — handled by on-device notification.');
   });
 }
-
+ 
 module.exports = { startLunchReminder, startDinnerReminder };
