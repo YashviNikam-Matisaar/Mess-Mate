@@ -6,14 +6,14 @@ const supabase = require('../db/supabaseClient');
  * @openapi
  * /api/users:
  *   get:
- *     summary: Get the fixed list of predefined users (includes admin + leave status)
+ *     summary: Get the fixed list of predefined users (includes admin + leave flags)
  *     responses:
  *       200: { description: OK }
  */
 router.get('/', async (req, res) => {
   const { data, error } = await supabase
     .from('users')
-    .select('id, name, is_admin, on_leave')
+    .select('id, name, is_admin, lunch_leave, dinner_leave')
     .order('name', { ascending: true });
 
   if (error) return res.status(500).json({ error: error.message });
@@ -24,30 +24,34 @@ router.get('/', async (req, res) => {
  * @openapi
  * /api/users/{id}/leave-status:
  *   patch:
- *     summary: Toggle a user's on_leave status (admin only, enforced client-side)
+ *     summary: Toggle a user's lunch_leave and/or dinner_leave status (admin only, enforced client-side)
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
  *             type: object
- *             required: [on_leave]
  *             properties:
- *               on_leave: { type: boolean }
+ *               lunch_leave: { type: boolean }
+ *               dinner_leave: { type: boolean }
  *     responses:
  *       200: { description: Updated }
  */
 router.patch('/:id/leave-status', async (req, res) => {
   const { id } = req.params;
-  const { on_leave } = req.body;
+  const { lunch_leave, dinner_leave } = req.body;
 
-  if (typeof on_leave !== 'boolean') {
-    return res.status(400).json({ error: 'on_leave must be true or false' });
+  const updates = {};
+  if (typeof lunch_leave === 'boolean') updates.lunch_leave = lunch_leave;
+  if (typeof dinner_leave === 'boolean') updates.dinner_leave = dinner_leave;
+
+  if (Object.keys(updates).length === 0) {
+    return res.status(400).json({ error: 'Provide lunch_leave and/or dinner_leave as boolean' });
   }
 
   const { data, error } = await supabase
     .from('users')
-    .update({ on_leave })
+    .update(updates)
     .eq('id', id)
     .select();
 
